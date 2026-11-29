@@ -1,0 +1,15 @@
+[Unit]
+Description=Restic backup of host config to S3
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/restic/.restic.env
+Environment=RESTIC_CACHE_DIR=/root/.cache/restic
+ExecStartPre=/usr/bin/sqlite3 /var/lib/pve-cluster/config.db ".backup /var/backups/pve-config.db"
+ExecStartPre=/bin/sh -c 'apt-mark showmanual > /var/backups/pkg-manual.txt'
+ExecStart=/usr/bin/restic backup /etc /root /var/backups/pve-config.db /var/backups/pkg-manual.txt /var/spool/cron/crontabs /usr/local --tag host-config
+ExecStartPost=/usr/bin/restic forget --tag host-config --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+Nice=10
+IOSchedulingClass=idle

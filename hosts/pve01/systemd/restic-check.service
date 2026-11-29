@@ -1,0 +1,12 @@
+[Unit]
+Description=Restic repository integrity check
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/restic/.restic.env
+Environment=RESTIC_CACHE_DIR=/root/.cache/restic
+ExecStart=/usr/bin/restic check
+Nice=10
+IOSchedulingClass=idle
