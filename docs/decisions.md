@@ -122,3 +122,17 @@ Rejected: the router (can't serve records for my own domain), `/etc/hosts` on ea
 Clients use dns01 manually first. The router's DHCP will hand it out only after it has run stable for a while, because it becomes a single point of failure for home DNS.
 
 I renamed the host to `pve01.lab.syachin.work` before creating any guests. Renaming a Proxmox node later, especially in a cluster, is painful.
+
+## D-012 Wildcard cert: certbot on pve01
+
+2026-12-06
+
+`*.lab.syachin.work` from Let's Encrypt, DNS-01 via the Cloudflare API. The built-in Proxmox ACME client doesn't accept wildcard names, so I use certbot from Debian with the Cloudflare plugin. A deploy hook ([10-pveproxy.sh](../hosts/pve01/letsencrypt/10-pveproxy.sh)) copies the cert into pveproxy and restarts it. `certbot.timer` renews it. Runbook: [tls-certificate.md](runbooks/tls-certificate.md).
+
+Rejected for now: a separate container that issues the cert and pushes it to Proxmox over the API. Cleaner, but too much for one consumer. I'll revisit it when more hosts need the cert.
+
+The API token is scoped to DNS edit on this zone, but has no IP filter because my home IP changes. If it leaks, someone can change any record in the zone. The real fix is a separate zone for `lab.` with its own credentials, which I'll do when I move DNS work to AWS.
+
+Let's Encrypt no longer sends expiry emails, so I need my own alert. It comes with Prometheus.
+
+Gotcha: certbot 4.0 runs hooks from `renewal-hooks/deploy/` only on `renew`, not on the first `certonly`. I ran the hook by hand once, then checked the full path with `certbot renew --dry-run --run-deploy-hooks`.
